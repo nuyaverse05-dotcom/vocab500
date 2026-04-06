@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 Vocab500 — 고등 영단어 암기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f0e8;
+  --card-bg: #fffef9;
+  --ink: #1a1a2e;
+  --muted: #7a7a8a;
+  --accent: #e85d26;
+  --accent2: #f5a623;
+  --green: #2d9f5c;
+  --blue: #2563eb;
+  --border: #d6cfc0;
+  --shadow: 0 4px 24px #1a1a2e15;
+  --shadow-lg: 0 12px 40px #1a1a2e20;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  font-family: 'Times New Roman', Times, serif;
+  color: var(--ink);
+  min-height: 100vh;
+  background-image: 
+    radial-gradient(circle at 10% 20%, #e85d2608 0%, transparent 50%),
+    radial-gradient(circle at 90% 80%, #2563eb08 0%, transparent 50%);
+}
+
+/* HEADER */
+header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 24px;
+  background: var(--card-bg);
+  border-bottom: 2px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { font-family: 'Times New Roman', Times, serif; font-size: 1.4rem; font-weight: 800; color: var(--accent); letter-spacing: -1px; }
+.logo span { color: var(--ink); }
+.progress-wrap { flex: 1; max-width: 260px; }
+.progress-info { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+.progress-bar { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width 0.5s ease; }
+.score-badges { display: flex; gap: 8px; margin-left: auto; }
+.badge { padding: 5px 12px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.badge-o { background: #2d9f5c18; color: var(--green); border: 1px solid #2d9f5c30; }
+.badge-x { background: #e85d2618; color: var(--accent); border: 1px solid #e85d2630; }
+
+/* MODE TABS */
+.mode-bar { display: flex; gap: 0; background: var(--card-bg); border-bottom: 2px solid var(--border); overflow-x: auto; }
+.mode-btn {
+  flex-shrink: 0; padding: 11px 20px;
+  border: none; background: transparent;
+  font-family: 'Times New Roman', Times, serif; font-size: 0.8rem; font-weight: 700;
+  color: var(--muted); cursor: pointer;
+  border-bottom: 3px solid transparent; transition: all 0.2s;
+}
+.mode-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* GROUP FILTER */
+.filter-bar { display: flex; gap: 6px; padding: 14px 20px; overflow-x: auto; align-items: center; flex-wrap: wrap; }
+.filter-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-right: 4px; white-space: nowrap; }
+.group-btn {
+  padding: 5px 14px; border-radius: 99px;
+  border: 2px solid var(--border); background: transparent;
+  font-family: 'Times New Roman', Times, serif; font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  color: var(--ink);
+}
+.group-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.count-chip { font-size: 0.65rem; background: var(--accent); color: #fff; padding: 1px 5px; border-radius: 99px; margin-left: 3px; }
+
+/* MAIN LAYOUT */
+.main { max-width: 680px; margin: 0 auto; padding: 24px 16px 60px; }
+
+/* ─── FLASHCARD ─── */
+#mode-flash { }
+.card-area { perspective: 1000px; margin-bottom: 20px; }
+.card-3d {
+  width: 100%; min-height: 260px;
+  position: relative; transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(.4,0,.2,1);
+  cursor: pointer;
+}
+.card-3d.flipped { transform: rotateY(180deg); }
+.card-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  background: var(--card-bg);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 32px 28px;
+}
+.card-face.back { transform: rotateY(180deg); }
+.card-group-tag {
+  position: absolute; top: 16px; left: 20px;
+  font-size: 0.68rem; font-weight: 700;
+  padding: 3px 10px; border-radius: 99px;
+  background: var(--ink); color: var(--bg);
+}
+.card-num { position: absolute; top: 16px; right: 20px; font-size: 0.72rem; color: var(--muted); font-family: 'Times New Roman', Times, serif; }
+.card-word {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: clamp(2.2rem, 8vw, 3.2rem);
+  font-weight: 800; color: var(--ink);
+  letter-spacing: -2px; text-align: center;
+}
+.card-hint { margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+.card-meaning { font-size: 1.4rem; font-weight: 700; color: var(--accent); text-align: center; margin-bottom: 8px; }
+.card-eng { font-size: 0.88rem; color: var(--muted); text-align: center; font-style: italic; }
+.card-example { margin-top: 14px; font-size: 0.82rem; color: var(--blue); text-align: center; line-height: 1.6; max-width: 360px; }
+.flip-hint { margin-top: 16px; font-size: 0.72rem; color: var(--muted); display: flex; align-items: center; gap: 4px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+.card-actions { display: flex; gap: 10px; justify-content: center; margin-bottom: 24px; }
+.action-btn {
+  padding: 12px 28px; border-radius: 12px; border: 2px solid var(--border);
+  font-family: 'Times New Roman', Times, serif; font-size: 0.88rem; font-weight: 700;
+  cursor: pointer; transition: all 0.18s; flex: 1; max-width: 160px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-know { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-know:hover { background: #25885a; }
+.btn-dunno { background: var(--card-bg); color: var(--accent); }
+.btn-dunno:hover { background: #e85d2610; border-color: var(--accent); }
+.btn-skip { background: var(--card-bg); color: var(--muted); max-width: 100px; font-size: 0.8rem; }
+.btn-skip:hover { background: var(--border); }
+
+.nav-btns { display: flex; justify-content: center; gap: 10px; }
+.nav-btn {
+  padding: 9px 20px; border-radius: 10px;
+  border: 2px solid var(--border); background: var(--card-bg);
+  font-family: 'Times New Roman', Times, serif; font-size: 0.82rem; font-weight: 700;
+  cursor: pointer; color: var(--ink); transition: all 0.18s;
+}
+.nav-btn:hover { border-color: var(--ink); }
+.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* ─── QUIZ ─── */
+#mode-quiz { display: none; }
+.quiz-card {
+  background: var(--card-bg);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 28px 24px;
+  margin-bottom: 20px;
+}
+.quiz-word {
+  font-family: 'Times New Roman', Times, serif; font-size: 2.4rem; font-weight: 800;
+  letter-spacing: -1.5px; text-align: center; margin-bottom: 10px;
+}
+.quiz-type { font-size: 0.75rem; color: var(--muted); text-align: center; margin-bottom: 24px; }
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quiz-opt {
+  padding: 14px 10px; border-radius: 12px;
+  border: 2px solid var(--border); background: var(--card-bg);
+  font-family: 'Times New Roman', Times, serif; font-size: 0.88rem; font-weight: 700;
+  cursor: pointer; text-align: center; transition: all 0.18s;
+  color: var(--ink);
+}
+.quiz-opt:hover:not(.locked) { border-color: var(--blue); color: var(--blue); }
+.quiz-opt.correct { background: #2d9f5c18; border-color: var(--green); color: var(--green); }
+.quiz-opt.wrong { background: #e85d2618; border-color: var(--accent); color: var(--accent); }
+.quiz-opt.locked { cursor: not-allowed; }
+.quiz-feedback {
+  text-align: center; margin-top: 16px;
+  font-size: 0.88rem; font-weight: 700; min-height: 24px;
+}
+.quiz-next {
+  display: block; width: 100%; margin-top: 14px;
+  padding: 12px; border-radius: 12px;
+  background: var(--ink); color: var(--bg);
+  border: none; font-family: 'Times New Roman', Times, serif;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  transition: opacity 0.2s;
+}
+.quiz-next:hover { opacity: 0.85; }
+
+/* ─── LIST ─── */
+#mode-list { display: none; }
+.search-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.search-input {
+  flex: 1; padding: 10px 16px;
+  border: 2px solid var(--border); border-radius: 10px;
+  background: var(--card-bg);
+  font-family: 'Times New Roman', Times, serif; font-size: 0.88rem;
+  outline: none; transition: border 0.2s; color: var(--ink);
+}
+.search-input:focus { border-color: var(--ink); }
+.word-grid { display: flex; flex-direction: column; gap: 4px; }
+.word-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 10px;
+  background: var(--card-bg); border: 1px solid var(--border);
+  transition: all 0.15s;
+}
+.word-row:hover { border-color: var(--ink); }
+.word-en { font-family: 'Times New Roman', Times, serif; font-size: 1rem; font-weight: 700; min-width: 140px; }
+.word-ko { font-size: 0.85rem; color: var(--muted); }
+.word-tag { font-size: 0.65rem; margin-left: auto; padding: 2px 8px; border-radius: 99px; background: var(--ink); color: var(--bg); }
+.word-status { margin-left: 6px; font-size: 0.85rem; }
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+.stat-box {
+  background: var(--card-bg); border: 2px solid var(--border);
+  border-radius: 14px; padding: 14px; text-align: center;
+}
+.stat-num { font-family: 'Times New Roman', Times, serif; font-size: 1.8rem; font-weight: 800; }
+.stat-lbl { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--ink); color: var(--bg);
+  font-weight: 700; font-size: 0.85rem;
+  padding: 10px 22px; border-radius: 99px;
+  z-index: 999; transition: transform 0.3s ease;
+  white-space: nowrap; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* CONFETTI */
+.confetti-piece {
+  position: fixed; pointer-events: none; z-index: 9999;
+  width: 8px; height: 8px; border-radius: 2px;
+  animation: confettiFall 0.8s ease-out forwards;
+}
+@keyframes confettiFall {
+  0%   { opacity:1; transform: translateY(0) rotate(0deg); }
+  100% { opacity:0; transform: translateY(-80px) rotate(360deg); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Vocab<span>500</span></div>
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="progLabel">0 / 500</span>
+      <span id="progPct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+  <div class="score-badges">
+    <div class="badge badge-o">✓ <span id="knownCount">0</span></div>
+    <div class="badge badge-x">✗ <span id="unknownCount">0</span></div>
+  </div>
+</header>
+
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="setMode('flash',this)">🃏 플래시카드</button>
+  <button class="mode-btn" onclick="setMode('quiz',this)">📝 퀴즈</button>
+  <button class="mode-btn" onclick="setMode('list',this)">📋 단어 목록</button>
+</div>
+
+<div class="filter-bar">
+  <span class="filter-label">그룹:</span>
+  <button class="group-btn active" onclick="setGroup('all',this)">전체 <span class="count-chip">500</span></button>
+  <button class="group-btn" onclick="setGroup('A',this)">A — 동사 <span class="count-chip" id="cntA"></span></button>
+  <button class="group-btn" onclick="setGroup('B',this)">B — 형/부 <span class="count-chip" id="cntB"></span></button>
+  <button class="group-btn" onclick="setGroup('C',this)">C — 명사 <span class="count-chip" id="cntC"></span></button>
+  <button class="group-btn" onclick="setGroup('D',this)">D — 라틴어 <span class="count-chip" id="cntD"></span></button>
+  <button class="group-btn" onclick="setGroup('E',this)">E — 기능어 <span class="count-chip" id="cntE"></span></button>
+  <button class="group-btn" onclick="setGroup('wrong',this)">❌ 오답만</button>
+</div>
+
+<div class="main">
+
+  <!-- FLASHCARD MODE -->
+  <div id="mode-flash">
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-num" id="deckSize">0</div><div class="stat-lbl">현재 덱</div></div>
+      <div class="stat-box"><div class="stat-num" id="deckIdx">1</div><div class="stat-lbl">현재 위치</div></div>
+      <div class="stat-box"><div class="stat-num" id="deckStreak">0</div><div class="stat-lbl">🔥 연속 정답</div></div>
+    </div>
+
+    <div class="card-area" onclick="flipCard()">
+      <div class="card-3d" id="card3d">
+        <div class="card-face front">
+          <div class="card-group-tag" id="cardGroupTag">A</div>
+          <div class="card-num" id="cardNum">1/100</div>
+          <div class="card-word" id="cardWord">accept</div>
+          <div class="card-hint" id="cardHint">동사</div>
+          <div class="flip-hint">👆 탭하면 뜻 보기</div>
+        </div>
+        <div class="card-face back">
+          <div class="card-group-tag" id="cardGroupTagB">A</div>
+          <div class="card-meaning" id="cardMeaning">받아들이다</div>
+          <div class="card-eng" id="cardEng">accept</div>
+          <div class="card-example" id="cardExample">She accepted the challenge bravely.<br><small style="color:#7a7a8a">그녀는 용감하게 도전을 받아들였다.</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-actions">
+      <button class="action-btn btn-dunno" onclick="markCard(false)">✗ 모르겠어</button>
+      <button class="action-btn btn-skip" onclick="nextCard()">→ 넘기기</button>
+      <button class="action-btn btn-know" onclick="markCard(true)">✓ 알아!</button>
+    </div>
+    <div class="nav-btns">
+      <button class="nav-btn" onclick="prevCard()">◀ 이전</button>
+      <button class="nav-btn" onclick="shuffleDeck()">🔀 섞기</button>
+      <button class="nav-btn primary" onclick="nextCard()">다음 ▶</button>
+    </div>
+  </div>
+
+  <!-- QUIZ MODE -->
+  <div id="mode-quiz">
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-num" id="qCorrect">0</div><div class="stat-lbl">정답</div></div>
+      <div class="stat-box"><div class="stat-num" id="qWrong">0</div><div class="stat-lbl">오답</div></div>
+      <div class="stat-box"><div class="stat-num" id="qAcc">-</div><div class="stat-lbl">정확도</div></div>
+    </div>
+    <div class="quiz-card">
+      <div class="quiz-word" id="quizWord">accept</div>
+      <div class="quiz-type" id="quizType">이 단어의 뜻은?</div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div class="quiz-feedback" id="quizFeedback"></div>
+      <button class="quiz-next" id="quizNextBtn" onclick="nextQuiz()" style="display:none">다음 문제 →</button>
+    </div>
+  </div>
+
+  <!-- LIST MODE -->
+  <div id="mode-list">
+    <div class="search-row">
+      <input class="search-input" id="searchInput" placeholder="단어 검색..." oninput="renderList()">
+    </div>
+    <div class="word-grid" id="wordGrid"></div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const RAW = {
+A: `accept,achieve,add,admit,affect,allow,apply,argue,arise,avoid,become,believe,belong,break,bring,build,carry,catch,cause,change,choose,claim,collect,compare,consider,contain,continue,control,create,decide,define,demand,depend,describe,develop,discover,discuss,divide,draw,drive,earn,enable,encourage,enjoy,establish,exist,expect,explain,express,extend,fail,fall,feel,find,focus,follow,form,gain,get,give,grow,handle,happen,hold,identify,improve,include,increase,influence,join,keep,lead,learn,leave,let,limit,lose,maintain,make,manage,mean,meet,move,need,notice,obtain,occur,offer,open,operate,organize,pass,perform,provide,raise,reach,realize,reduce,relate,remain`,
+B: `able,active,actual,additional,afraid,aware,basic,certain,clear,common,complex,concerned,correct,current,deep,different,difficult,early,easy,economic,effective,equal,essential,exact,extreme,fair,familiar,final,foreign,free,full,general,global,great,hard,high,important,individual,interesting,large,late,likely,limited,local,major,modern,natural,necessary,normal,obvious,open,opposite,original,particular,personal,physical,possible,positive,potential,primary,private,public,real,recent,related,right,serious,similar,simple,small,social,special,specific,strong,successful,sure,true,typical,useful,valuable,various,whole,wide,willing,wrong,rapidly,clearly,especially,eventually,finally`,
+C: `ability,action,activity,advantage,analysis,answer,area,argument,attention,behavior,benefit,case,cause,change,choice,condition,connection,control,cost,decision,development,difference,effect,effort,environment,example,experience,fact,factor,feature,field,force,form,function,growth,idea,impact,importance,information,issue,job,knowledge,level,life,limit,method,model,moment,need,number,opinion,order,organization,part,pattern,period,person,place,plan,point,policy,position,power,problem,process,product,program,purpose,quality,reason,relationship,result,role,rule,sense,situation,society,solution,source,stage,state,strategy,structure,success,system,theory,thing,time,type,value,view,way,work,world,research,data,evidence,concept,context,approach,function,mechanism,variable,distribution,reaction,equilibrium,composition,concentration`,
+D: `import,export,transport,report,support,predict,conduct,produce,reduce,introduce,construct,destroy,instruct,structure,project,subject,object,reject,inject,detect,inspect,respect,suspect,perspective,aspect,prospect,expect,direct,indirect,director,create,recreate,procreate,generate,regenerate,formation,transformation,information,relation,connection,permit,submit,transmit,commit,admit,emit,omit,describe,prescribe,subscribe,include,exclude,conclude,preclude,proceed,succeed,exceed,access,process,success,transfer,translate,transform,transmit,transaction,contract,extract,distract,attract,abstract`,
+E: `though,although,even,despite,however,therefore,moreover,otherwise,instead,meanwhile,quite,rather,nearly,almost,already,yet,still,ever,never,often,few,little,several,some,any,each,either,neither,both,all,such,same,own,other,another,one,once,twice,again,together`
+};
+
+const KO = {
+  // A - Verbs
+  accept:'받아들이다',achieve:'성취하다',add:'더하다',admit:'인정하다',affect:'영향을 주다',
+  allow:'허용하다',apply:'적용하다',argue:'주장하다',arise:'발생하다',avoid:'피하다',
+  become:'되다',believe:'믿다',belong:'속하다',break:'깨다',bring:'가져오다',
+  build:'짓다',carry:'운반하다',catch:'잡다',cause:'야기하다',change:'변화하다',
+  choose:'선택하다',claim:'주장하다',collect:'수집하다',compare:'비교하다',consider:'고려하다',
+  contain:'포함하다',continue:'계속하다',control:'통제하다',create:'창조하다',decide:'결정하다',
+  define:'정의하다',demand:'요구하다',depend:'의존하다',describe:'묘사하다',develop:'개발하다',
+  discover:'발견하다',discuss:'토론하다',divide:'나누다',draw:'그리다',drive:'운전하다',
+  earn:'벌다',enable:'가능하게 하다',encourage:'격려하다',enjoy:'즐기다',establish:'설립하다',
+  exist:'존재하다',expect:'기대하다',explain:'설명하다',express:'표현하다',extend:'확장하다',
+  fail:'실패하다',fall:'떨어지다',feel:'느끼다',find:'찾다',focus:'집중하다',
+  follow:'따르다',form:'형성하다',gain:'얻다',get:'얻다',give:'주다',
+  grow:'성장하다',handle:'다루다',happen:'일어나다',hold:'잡다',identify:'확인하다',
+  improve:'개선하다',include:'포함하다',increase:'증가하다',influence:'영향을 미치다',join:'참여하다',
+  keep:'유지하다',lead:'이끌다',learn:'배우다',leave:'떠나다',let:'하게 하다',
+  limit:'제한하다',lose:'잃다',maintain:'유지하다',make:'만들다',manage:'관리하다',
+  mean:'의미하다',meet:'만나다',move:'움직이다',need:'필요하다',notice:'알아채다',
+  obtain:'얻다',occur:'발생하다',offer:'제공하다',open:'열다',operate:'작동하다',
+  organize:'조직하다',pass:'통과하다',perform:'수행하다',provide:'제공하다',raise:'올리다',
+  reach:'도달하다',realize:'깨닫다',reduce:'줄이다',relate:'관련짓다',remain:'남다',
+  // B - Adj/Adv
+  able:'할 수 있는',active:'활발한',actual:'실제의',additional:'추가적인',afraid:'두려운',
+  aware:'인식하는',basic:'기본적인',certain:'확실한',clear:'명확한',common:'공통의',
+  complex:'복잡한',concerned:'걱정하는',correct:'올바른',current:'현재의',deep:'깊은',
+  different:'다른',difficult:'어려운',early:'이른',easy:'쉬운',economic:'경제적인',
+  effective:'효과적인',equal:'동등한',essential:'필수적인',exact:'정확한',extreme:'극단적인',
+  fair:'공정한',familiar:'친숙한',final:'최종의',foreign:'외국의',free:'자유로운',
+  full:'가득 찬',general:'일반적인',global:'세계적인',great:'위대한',hard:'어려운',
+  high:'높은',important:'중요한',individual:'개인적인',interesting:'흥미로운',large:'큰',
+  late:'늦은',likely:'가능성 있는',limited:'제한된',local:'지역의',major:'주요한',
+  modern:'현대적인',natural:'자연스러운',necessary:'필요한',normal:'정상적인',obvious:'명백한',
+  opposite:'반대의',original:'원래의',particular:'특별한',personal:'개인적인',physical:'신체적인',
+  possible:'가능한',positive:'긍정적인',potential:'잠재적인',primary:'주된',private:'개인적인',
+  public:'공공의',real:'실제의',recent:'최근의',related:'관련된',right:'옳은',
+  serious:'심각한',similar:'유사한',simple:'단순한',small:'작은',social:'사회적인',
+  special:'특별한',specific:'특정한',strong:'강한',successful:'성공적인',sure:'확실한',
+  true:'사실인',typical:'전형적인',useful:'유용한',valuable:'가치 있는',various:'다양한',
+  whole:'전체의',wide:'넓은',willing:'기꺼이 하는',wrong:'틀린',
+  rapidly:'빠르게',clearly:'명확하게',especially:'특히',eventually:'결국',finally:'마침내',
+  // C - Nouns
+  ability:'능력',action:'행동',activity:'활동',advantage:'이점',analysis:'분석',
+  answer:'대답',area:'지역',argument:'논쟁',attention:'주의',behavior:'행동',
+  benefit:'혜택',case:'경우',choice:'선택',condition:'조건',connection:'연결',
+  cost:'비용',decision:'결정',development:'발전',difference:'차이',effect:'효과',
+  effort:'노력',environment:'환경',example:'예시',experience:'경험',fact:'사실',
+  factor:'요인',feature:'특징',field:'분야',force:'힘',function:'기능',
+  growth:'성장',idea:'생각',impact:'영향',importance:'중요성',information:'정보',
+  issue:'문제',job:'직업',knowledge:'지식',level:'수준',life:'삶',
+  method:'방법',model:'모델',moment:'순간',number:'숫자',opinion:'의견',
+  order:'순서',organization:'조직',part:'부분',pattern:'패턴',period:'기간',
+  person:'사람',place:'장소',plan:'계획',point:'요점',policy:'정책',
+  position:'위치',power:'힘',problem:'문제',process:'과정',product:'제품',
+  program:'프로그램',purpose:'목적',quality:'품질',reason:'이유',relationship:'관계',
+  result:'결과',role:'역할',rule:'규칙',sense:'감각',situation:'상황',
+  society:'사회',solution:'해결책',source:'출처',stage:'단계',state:'상태',
+  strategy:'전략',structure:'구조',success:'성공',system:'체계',theory:'이론',
+  thing:'것',time:'시간',type:'유형',value:'가치',view:'견해',
+  way:'방법',work:'일',world:'세계',research:'연구',data:'데이터',
+  evidence:'증거',concept:'개념',context:'맥락',approach:'접근',mechanism:'메커니즘',
+  variable:'변수',distribution:'분포',reaction:'반응',equilibrium:'평형',
+  composition:'구성',concentration:'농도',
+  // D - Latin
+  import:'수입하다',export:'수출하다',transport:'운반하다',report:'보고하다',support:'지지하다',
+  predict:'예측하다',conduct:'수행하다',produce:'생산하다',introduce:'소개하다',
+  construct:'건설하다',destroy:'파괴하다',instruct:'지시하다',
+  project:'프로젝트',subject:'주제',object:'물체',reject:'거부하다',inject:'주입하다',
+  detect:'감지하다',inspect:'검사하다',respect:'존중하다',suspect:'의심하다',
+  perspective:'관점',aspect:'측면',prospect:'전망',direct:'직접적인',indirect:'간접적인',
+  director:'감독',recreate:'재창조하다',procreate:'번식하다',generate:'생성하다',
+  regenerate:'재생성하다',formation:'형성',transformation:'변화',
+  relation:'관계',permit:'허가하다',submit:'제출하다',transmit:'전송하다',
+  commit:'저지르다',emit:'방출하다',omit:'생략하다',prescribe:'처방하다',subscribe:'구독하다',
+  exclude:'제외하다',conclude:'결론 짓다',preclude:'막다',proceed:'진행하다',
+  succeed:'성공하다',exceed:'초과하다',access:'접근',
+  transfer:'이전하다',translate:'번역하다',transform:'변환하다',transaction:'거래',
+  contract:'계약',extract:'추출하다',distract:'산만하게 하다',attract:'끌어당기다',abstract:'추상적인',
+  // E - Function words
+  though:'비록 ~이지만',although:'비록 ~이지만',even:'심지어',despite:'~에도 불구하고',
+  however:'그러나',therefore:'그러므로',moreover:'게다가',otherwise:'그렇지 않으면',
+  instead:'대신에',meanwhile:'그 동안',quite:'꽤',rather:'오히려',
+  nearly:'거의',almost:'거의',already:'이미',yet:'아직',still:'여전히',
+  ever:'언제나',never:'결코',often:'자주',few:'거의 없는',little:'거의 없는',
+  several:'여러',some:'약간의',any:'어떤',each:'각각',either:'둘 중 하나',
+  neither:'둘 다 아닌',both:'둘 다',all:'모든',such:'그러한',same:'같은',
+  own:'자신의',other:'다른',another:'또 다른',once:'한때',twice:'두 번',
+  again:'다시',together:'함께'
+};
+
+const HINT = {A:'동사',B:'형용사/부사',C:'명사',D:'라틴어 파생',E:'기능어'};
+const COLORS = {A:'#e85d26',B:'#2563eb',C:'#2d9f5c',D:'#a855f7',E:'#f5a623'};
+
+// Build word list
+let ALL_WORDS = [];
+for(const [grp, raw] of Object.entries(RAW)) {
+  raw.split(',').map(w=>w.trim()).filter(Boolean).forEach(w => {
+    ALL_WORDS.push({ word: w, group: grp, ko: KO[w] || '(미등록)', known: null });
+  });
+}
+// Dedup
+const seen = new Set();
+ALL_WORDS = ALL_WORDS.filter(w => { if(seen.has(w.word)) return false; seen.add(w.word); return true; });
+
+// Group counts
+['A','B','C','D','E'].forEach(g => {
+  const cnt = ALL_WORDS.filter(w=>w.group===g).length;
+  const el = document.getElementById('cnt'+g);
+  if(el) el.textContent = cnt;
+});
+
+// ── STATE ─────────────────────────────────────────────────
+let currentGroup = 'all';
+let deck = [];
+let deckIdx = 0;
+let streak = 0;
+let isFlipped = false;
+let qCorrect = 0, qWrong = 0;
+let quizLocked = false;
+let currentMode = 'flash';
+
+function getDeck() {
+  if(currentGroup === 'all') return [...ALL_WORDS];
+  if(currentGroup === 'wrong') return ALL_WORDS.filter(w => w.known === false);
+  return ALL_WORDS.filter(w => w.group === currentGroup);
+}
+
+// ── FLASHCARD ─────────────────────────────────────────────
+function initDeck() {
+  deck = getDeck();
+  deckIdx = 0;
+  isFlipped = false;
+  renderCard();
+  updateProgress();
+}
+
+function renderCard() {
+  if(!deck.length) { showToast('해당 그룹에 단어가 없습니다!'); return; }
+  const w = deck[deckIdx];
+  document.getElementById('card3d').classList.remove('flipped');
+  isFlipped = false;
+  document.getElementById('cardWord').textContent = w.word;
+  document.getElementById('cardHint').textContent = HINT[w.group] || '';
+  document.getElementById('cardGroupTag').textContent = 'Group ' + w.group;
+  document.getElementById('cardGroupTag').style.background = COLORS[w.group];
+  document.getElementById('cardGroupTagB').textContent = 'Group ' + w.group;
+  document.getElementById('cardGroupTagB').style.background = COLORS[w.group];
+  document.getElementById('cardNum').textContent = (deckIdx+1) + '/' + deck.length;
+  document.getElementById('cardMeaning').textContent = w.ko;
+  document.getElementById('cardEng').textContent = w.word;
+  const ex = EXAMPLES[w.word];
+  document.getElementById('cardExample').innerHTML = ex ? `${ex.en}<br><small style="color:#7a7a8a">${ex.ko}</small>` : '';
+  document.getElementById('deckSize').textContent = deck.length;
+  document.getElementById('deckIdx').textContent = deckIdx + 1;
+  document.getElementById('deckStreak').textContent = streak;
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('card3d').classList.toggle('flipped', isFlipped);
+}
+
+function markCard(known) {
+  if(!deck.length) return;
+  deck[deckIdx].known = known;
+  // sync to ALL_WORDS
+  const aw = ALL_WORDS.find(w=>w.word===deck[deckIdx].word);
+  if(aw) aw.known = known;
+  if(known) { streak++; spawnConfetti(event); showToast('✓ 완벽해요! 🎉'); }
+  else { streak = 0; showToast('❌ 다음에 또 도전!'); }
+  updateProgress();
+  setTimeout(() => nextCard(), 300);
+}
+
+function nextCard() {
+  if(!deck.length) return;
+  deckIdx = (deckIdx + 1) % deck.length;
+  renderCard();
+}
+function prevCard() {
+  if(!deck.length) return;
+  deckIdx = (deckIdx - 1 + deck.length) % deck.length;
+  renderCard();
+}
+function shuffleDeck() {
+  for(let i=deck.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  deckIdx = 0; isFlipped = false;
+  renderCard(); showToast('🔀 덱을 섞었습니다!');
+}
+
+function updateProgress() {
+  const known = ALL_WORDS.filter(w=>w.known===true).length;
+  const unknown = ALL_WORDS.filter(w=>w.known===false).length;
+  const total = ALL_WORDS.length;
+  const pct = Math.round(known/total*100);
+  document.getElementById('progFill').style.width = pct+'%';
+  document.getElementById('progLabel').textContent = `${known} / ${total}`;
+  document.getElementById('progPct').textContent = pct+'%';
+  document.getElementById('knownCount').textContent = known;
+  document.getElementById('unknownCount').textContent = unknown;
+}
+
+// ── QUIZ ──────────────────────────────────────────────────
+let currentQuizWord = null;
+function initQuiz() {
+  qCorrect = 0; qWrong = 0;
+  document.getElementById('qCorrect').textContent = 0;
+  document.getElementById('qWrong').textContent = 0;
+  document.getElementById('qAcc').textContent = '-';
+  nextQuiz();
+}
+
+function nextQuiz() {
+  const d = getDeck();
+  if(d.length < 4) { showToast('퀴즈는 최소 4개 단어가 필요합니다'); return; }
+  quizLocked = false;
+  document.getElementById('quizNextBtn').style.display = 'none';
+  document.getElementById('quizFeedback').textContent = '';
+
+  currentQuizWord = d[Math.floor(Math.random()*d.length)];
+  document.getElementById('quizWord').textContent = currentQuizWord.word;
+  document.getElementById('quizType').textContent = `이 단어의 한국어 뜻은?`;
+
+  // 4 options
+  const wrong = ALL_WORDS.filter(w=>w.word!==currentQuizWord.word);
+  const opts = [currentQuizWord];
+  while(opts.length < 4) {
+    const r = wrong[Math.floor(Math.random()*wrong.length)];
+    if(!opts.find(o=>o.word===r.word)) opts.push(r);
+  }
+  opts.sort(()=>Math.random()-0.5);
+
+  const container = document.getElementById('quizOptions');
+  container.innerHTML = '';
+  opts.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = opt.ko;
+    btn.onclick = () => answerQuiz(btn, opt.word === currentQuizWord.word);
+    container.appendChild(btn);
+  });
+}
+
+function answerQuiz(btn, correct) {
+  if(quizLocked) return;
+  quizLocked = true;
+  const allOpts = document.querySelectorAll('.quiz-opt');
+  allOpts.forEach(b => b.classList.add('locked'));
+
+  if(correct) {
+    btn.classList.add('correct');
+    qCorrect++;
+    document.getElementById('quizFeedback').innerHTML = '<span style="color:#2d9f5c">🎉 정답! 훌륭해요!</span>';
+    spawnConfetti(null);
+  } else {
+    btn.classList.add('wrong');
+    qWrong++;
+    // highlight correct
+    allOpts.forEach(b => { if(b.textContent === currentQuizWord.ko) b.classList.add('correct'); });
+    document.getElementById('quizFeedback').innerHTML = `<span style="color:#e85d26">❌ 정답: ${currentQuizWord.ko}</span>`;
+    const aw = ALL_WORDS.find(w=>w.word===currentQuizWord.word);
+    if(aw) aw.known = false;
+  }
+  document.getElementById('qCorrect').textContent = qCorrect;
+  document.getElementById('qWrong').textContent = qWrong;
+  const total = qCorrect + qWrong;
+  document.getElementById('qAcc').textContent = total ? Math.round(qCorrect/total*100)+'%' : '-';
+  updateProgress();
+  document.getElementById('quizNextBtn').style.display = 'block';
+}
+
+// ── LIST ──────────────────────────────────────────────────
+function renderList() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const d = getDeck().filter(w => w.word.includes(q) || w.ko.includes(q));
+  const el = document.getElementById('wordGrid');
+  el.innerHTML = '';
+  d.forEach(w => {
+    const row = document.createElement('div');
+    row.className = 'word-row';
+    const status = w.known === true ? '✓' : w.known === false ? '✗' : '·';
+    const statusColor = w.known === true ? '#2d9f5c' : w.known === false ? '#e85d26' : '#ccc';
+    row.innerHTML = `
+      <span class="word-en" style="color:${COLORS[w.group]}">${w.word}</span>
+      <span class="word-ko">${w.ko}</span>
+      <span class="word-tag" style="background:${COLORS[w.group]}">${w.group}</span>
+      <span class="word-status" style="color:${statusColor};font-weight:700">${status}</span>
+    `;
+    el.appendChild(row);
+  });
+}
+
+// ── CONTROLS ──────────────────────────────────────────────
+function setMode(mode, btn) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('mode-flash').style.display = mode==='flash'?'block':'none';
+  document.getElementById('mode-quiz').style.display = mode==='quiz'?'block':'none';
+  document.getElementById('mode-list').style.display = mode==='list'?'block':'none';
+  if(mode==='flash') initDeck();
+  if(mode==='quiz') initQuiz();
+  if(mode==='list') renderList();
+}
+
+function setGroup(grp, btn) {
+  currentGroup = grp;
+  document.querySelectorAll('.group-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  streak = 0;
+  if(currentMode==='flash') initDeck();
+  if(currentMode==='quiz') initQuiz();
+  if(currentMode==='list') renderList();
+}
+
+// ── UTILS ─────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function spawnConfetti(e) {
+  const colors = ['#e85d26','#2563eb','#2d9f5c','#f5a623','#a855f7'];
+  const x = e?.clientX ?? window.innerWidth/2;
+  const y = e?.clientY ?? window.innerHeight/3;
+  for(let i=0; i<12; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.cssText = `left:${x+(Math.random()-0.5)*120}px;top:${y+(Math.random()-0.5)*60}px;background:${colors[i%colors.length]};animation-delay:${i*0.04}s;border-radius:${Math.random()>0.5?'50%':'2px'}`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(), 900);
+  }
+}
+
+// Example sentences (subset)
+const EXAMPLES = {
+  accept: {en:'She accepted the offer.',ko:'그녀는 제안을 받아들였다.'},
+  achieve: {en:'He achieved his goal.',ko:'그는 목표를 달성했다.'},
+  believe: {en:'I believe in you.',ko:'나는 너를 믿어.'},
+  create: {en:'We create new ideas.',ko:'우리는 새로운 아이디어를 만든다.'},
+  develop: {en:'They developed a new app.',ko:'그들은 새 앱을 개발했다.'},
+  important: {en:'Education is very important.',ko:'교육은 매우 중요하다.'},
+  different: {en:'We have different opinions.',ko:'우리는 다른 의견을 가지고 있다.'},
+  however: {en:'However, she kept trying.',ko:'그러나 그녀는 계속 노력했다.'},
+  therefore: {en:'Therefore, we must act.',ko:'그러므로 우리는 행동해야 한다.'},
+  success: {en:'Success comes from hard work.',ko:'성공은 노력에서 온다.'},
+  knowledge: {en:'Knowledge is power.',ko:'지식은 힘이다.'},
+};
+
+// ── INIT ──────────────────────────────────────────────────
+initDeck();
+</script>
+</body>
+</html>
